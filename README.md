@@ -1,7 +1,5 @@
 # qnx-schedscope
 
-![qnx-schedscope — response-time analysis table and the real QNX 8.0.0 QEMU serial log](thumbnail.png)
-
 A host-side developer tool for QNX 8.0 real-time task sets, prepared for the
 QNX Global Hackathon (Developer Tooling & Host Tools category).
 
