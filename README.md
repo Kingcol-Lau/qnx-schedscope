@@ -45,9 +45,20 @@ telemetry,100,10,100,10
   `clock_nanosleep` with `TIMER_ABSTIME`).
 - The generated skeleton is meant to be compiled with the QNX SDP 8.0
   toolchain (`qcc`) and run on QEMU or Raspberry Pi 5.
-- Status: host tool built and tested on Linux; QNX cross-compile and on-target
-  run still to be verified once SDP 8.0 access is available. This README will
-  be updated with the exact toolchain/target used for that verification.
+- Status (verified 2026-12-13): host tool built and tested on Linux
+  (robot-arm schedulable at 50% utilization, response times 2/6/18 ms;
+  overloaded correctly predicts a deadline miss, exit code 2).
+- The generated skeleton was cross-compiled with the real QNX SDP 8.0
+  toolchain (installed via QNX Everywhere non-commercial license):
+  `qcc -Vgcc_ntox86_64 -std=c++17 -O2` (GCC 12.2.0) succeeds, producing
+  `ELF 64-bit LSB pie executable, x86-64, dynamically linked, interpreter
+  /usr/lib/ldqnx-64.so.2` (13,744 bytes). The aarch64 target
+  (`-Vgcc_ntoaarch64le_cxx`, e.g. Raspberry Pi 5) also compiles cleanly.
+  One real fix came out of this: QNX headers need `#define _QNX_SOURCE`
+  before the includes for `clock_nanosleep`/`CLOCK_MONOTONIC`/`pause` to
+  be declared — the generator now emits it.
+- Not yet done: running the binary on QNX itself (QEMU/target). No
+  on-QNX run is claimed yet.
 
 ## License
 
