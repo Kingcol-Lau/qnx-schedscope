@@ -1,0 +1,65 @@
+qnx-schedscope QEMU verification log
+Date: 2026-12-13 (Europe/Rome)
+Host: kingcol-box (InstaBox, Debian 13 x86_64, 4 vCPU / 8 GiB, no /dev/kvm -> QEMU TCG)
+QEMU: qemu-system-x86_64 10.0.13 (Debian)
+QNX SDP: 8.0 at /data/home/qnx800 (QNX Everywhere non-commercial license)
+Guest: QNX 8.0.0 x86_64 image built with mkqnximage --type=qemu --arch=x86_64
+
+Commands:
+  ./qnx-schedscope examples/robot-arm.csv --emit-qnx robot-arm-qnx.cpp
+  qcc -Vgcc_ntox86_64 -std=c++17 -O2 -static -DSCHEDSCOPE_DEMO_CYCLES=5 -o robot-arm-demo robot-arm-qnx.cpp
+  # local/snippets/data_files.custom adds robot-arm-demo to the data partition;
+  # local/snippets/post_start.custom runs it at startup and echoes the markers below.
+  mkqnximage --type=qemu --arch=x86_64 --noprompt
+  qemu-system-x86_64 -m 1024 -smp 2 --cpu max -nographic -serial file:output/qemu.out \
+      -drive file=output/disk-qemu.vmdk,if=ide,id=drv0 -kernel output/ifs.bin \
+      -netdev user,id=net0 -device virtio-net-pci,netdev=net0
+
+--- guest serial console (ANSI escapes stripped) ---
+SeaBIOS (version 1.16.3-debian-1.16.3-2)
+iPXE (https://ipxe.org) 00:03.0 CA00 PCI2.10 PnP PMM+3EFC6DB0+3EF06DB0 CA00
+Press Ctrl-B to configure iPXE (PCI 00:03.0)...
+Booting from ROM..
+non UEFI or UEFI+CSM boot
+ACPI table not found (0x4746434d)
+System behaves poorly without PCID support.
+overriding mask for controller 2, vector_base 0
+---> Starting slogger2
+---> Starting PCI Services
+---> Starting fsevmgr
+# ---> Starting devb
+---> Mounting file systems
+Path=0 - Intel 82371SB
+ target=0 lun=0     Direct-Access(0) -          QEMU HARDDISK    Rev: 2.5+
+Path=1 - Intel 82371SB
+ target=0 lun=0            CD-ROM(5) - QEMU     QEMU DVD-ROM     Rev: 2.5+
+---> Mounting file systems
+---> Starting Networking
+---> Starting sshd
+---> Starting misc
+SCHEDSCOPE_QEMU_BEGIN
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+-rwxr-xr-x  1 root root 1149128 2026-12-13 21:27 /data/robot-arm-demo
+qnx-schedscope skeleton: 3 SCHED_FIFO tasks starting
+[sensor_loop] cycle 0 prio 30 period 10 ms
+[control_loop] cycle 0 prio 20 period 20 ms
+[telemetry] cycle 0 prio 10 period 100 ms
+[sensor_loop] cycle 1 prio 30 period 10 ms
+[sensor_loop] cycle 2 prio 30 period 10 ms
+[control_loop] cycle 1 prio 20 period 20 ms
+[sensor_loop] cycle 3 prio 30 period 10 ms
+[sensor_loop] cycle 4 prio 30 period 10 ms
+[control_loop] cycle 2 prio 20 period 20 ms
+[control_loop] cycle 3 prio 20 period 20 ms
+[control_loop] cycle 4 prio 20 period 20 ms
+[telemetry] cycle 1 prio 10 period 100 ms
+[telemetry] cycle 2 prio 10 period 100 ms
+[telemetry] cycle 3 prio 10 period 100 ms
+[telemetry] cycle 4 prio 10 period 100 ms
+qnx-schedscope skeleton: demo complete (5 cycles)
+SCHEDSCOPE_DEMO_EXIT=0
+SCHEDSCOPE_QEMU_END
+To exit QEMU, type <ctrl>a x
+Process count:22
+Startup complete
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64

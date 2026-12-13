@@ -1,5 +1,7 @@
 # qnx-schedscope
 
+![qnx-schedscope — response-time analysis table and the real QNX 8.0.0 QEMU serial log](thumbnail.png)
+
 A host-side developer tool for QNX 8.0 real-time task sets, prepared for the
 QNX Global Hackathon (Developer Tooling & Host Tools category).
 
@@ -25,6 +27,16 @@ cmake -B build && cmake --build build
 ```sh
 ./qnx-schedscope examples/robot-arm.csv --emit-qnx robot-arm-qnx.cpp
 ./qnx-schedscope examples/overloaded.csv   # exits 2: deadline miss predicted
+```
+
+The generated skeleton runs forever by default. Compile it with
+`-DSCHEDSCOPE_DEMO_CYCLES=N` to get a finite, self-reporting demo build
+(one line per task cycle, exits 0 after N cycles) — handy for QEMU smoke
+tests and on-target CI:
+
+```sh
+qcc -Vgcc_ntox86_64 -std=c++17 -O2 -static \
+    -DSCHEDSCOPE_DEMO_CYCLES=5 -o robot-arm-demo robot-arm-qnx.cpp
 ```
 
 Input format (header required), higher priority number = higher priority,
@@ -57,8 +69,18 @@ telemetry,100,10,100,10
   One real fix came out of this: QNX headers need `#define _QNX_SOURCE`
   before the includes for `clock_nanosleep`/`CLOCK_MONOTONIC`/`pause` to
   be declared — the generator now emits it.
-- Not yet done: running the binary on QNX itself (QEMU/target). No
-  on-QNX run is claimed yet.
+- **Run on QNX 8.0 under QEMU (2026-12-13):** the generated robot-arm
+  skeleton, built with `-DSCHEDSCOPE_DEMO_CYCLES=5`, was booted in a
+  `mkqnximage --type=qemu` QNX 8.0.0 x86_64 image under
+  `qemu-system-x86_64` (TCG emulation, no KVM on the host). All three
+  `SCHED_FIFO` tasks ran 5 cycles each at their analyzed priorities
+  (30/20/10) and periods (10/20/100 ms), interleaved in period order,
+  and the program exited 0. Full guest serial log and reproduction
+  steps: [docs/QEMU-VERIFICATION.md](docs/QEMU-VERIFICATION.md) and
+  [docs/qemu-run-2026-12-13.log](docs/qemu-run-2026-12-13.log).
+  Caveats, honestly: TCG timing is not cycle-accurate, and no
+  real-hardware (e.g. Raspberry Pi 5) run is claimed — the aarch64
+  build is compile-verified only.
 
 ## License
 
