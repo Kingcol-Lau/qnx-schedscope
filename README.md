@@ -1,6 +1,5 @@
 # qnx-schedscope
 
-[![CI](https://github.com/Kingcol-Lau/qnx-schedscope/actions/workflows/ci.yml/badge.svg)](https://github.com/Kingcol-Lau/qnx-schedscope/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 ![QNX 8.0](https://img.shields.io/badge/QNX-8.0-00a99d)
 
@@ -50,10 +49,9 @@ verdict: SCHEDULABLE
 
 That makes it a one-line CI gate for a task table checked into your repo:
 `qnx-schedscope tasks.csv` fails the build the day a WCET or period change
-breaks a deadline — before anything is flashed. This repo's own
-[CI workflow](.github/workflows/ci.yml) does exactly that, and
-`tests/run_tests.sh` (also wired into `ctest`) covers both examples plus
-input-validation regressions.
+breaks a deadline — before anything is flashed. `tests/run_tests.sh`
+(also wired into `ctest`) covers both examples plus input-validation
+regressions.
 
 ## Input format
 
@@ -113,7 +111,7 @@ Honest scope, so the verdict means what you think it means:
 
 | Check | Result |
 |---|---|
-| Host build + tests | g++/CMake, `-Wall -Wextra` clean; `tests/run_tests.sh` + `ctest` pass; GitHub Actions CI on every push |
+| Host build + tests | g++/CMake, `-Wall -Wextra` clean; `tests/run_tests.sh` + `ctest` pass (21 checks) |
 | robot-arm example | Schedulable, 50% utilization, response times 2/6/18 ms |
 | overloaded example | Deadline miss predicted (27 ms > 15 ms), exit code 2 |
 | QNX SDP 8.0 cross-compile | `qcc -Vgcc_ntox86_64` (GCC 12.2.0) and aarch64 (`-Vgcc_ntoaarch64le_cxx`, e.g. Raspberry Pi 5) both compile the generated skeleton cleanly (2026-12-13) |
