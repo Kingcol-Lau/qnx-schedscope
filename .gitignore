@@ -1,0 +1,6 @@
+build/
+qnx-schedscope
+*.o
+robot-arm-demo
+robot-arm-qnx
+qnx-qemu/

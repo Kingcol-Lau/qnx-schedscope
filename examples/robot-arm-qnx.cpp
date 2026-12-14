@@ -14,8 +14,11 @@
 #include <cstdint>
 #include <unistd.h>
 
-static void sleep_until_period(struct timespec& next, long period_ms) {
-    next.tv_nsec += period_ms * 1000000L;
+// Periods are carried in nanoseconds so fractional-ms periods
+// (e.g. 2.5 ms) survive generation exactly.
+static void sleep_until_period(struct timespec& next, std::int64_t period_ns) {
+    next.tv_sec += static_cast<time_t>(period_ns / 1000000000LL);
+    next.tv_nsec += static_cast<long>(period_ns % 1000000000LL);
     while (next.tv_nsec >= 1000000000L) { next.tv_nsec -= 1000000000L; ++next.tv_sec; }
     clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &next, nullptr);
 }
@@ -29,7 +32,7 @@ static void* task_sensor_loop(void*) {
         std::printf("[sensor_loop] cycle %d prio 30 period 10 ms\n", cycle);
         std::fflush(stdout);
 #endif
-        sleep_until_period(next, 10);
+        sleep_until_period(next, 10000000LL);
     }
     return nullptr;
 }
@@ -43,7 +46,7 @@ static void* task_control_loop(void*) {
         std::printf("[control_loop] cycle %d prio 20 period 20 ms\n", cycle);
         std::fflush(stdout);
 #endif
-        sleep_until_period(next, 20);
+        sleep_until_period(next, 20000000LL);
     }
     return nullptr;
 }
@@ -57,7 +60,7 @@ static void* task_telemetry(void*) {
         std::printf("[telemetry] cycle %d prio 10 period 100 ms\n", cycle);
         std::fflush(stdout);
 #endif
-        sleep_until_period(next, 100);
+        sleep_until_period(next, 100000000LL);
     }
     return nullptr;
 }
@@ -71,6 +74,7 @@ int main() {
       struct sched_param sp{}; sp.sched_priority = 30;
       pthread_attr_setschedparam(&attr, &sp);
       pthread_t th; int rc = pthread_create(&th, &attr, task_sensor_loop, nullptr);
+      pthread_attr_destroy(&attr);
       if (rc != 0) { std::printf("pthread_create(sensor_loop) failed: %d\n", rc); return 1; } }
     { pthread_attr_t attr; pthread_attr_init(&attr);
       pthread_attr_setinheritsched(&attr, PTHREAD_EXPLICIT_SCHED);
@@ -78,6 +82,7 @@ int main() {
       struct sched_param sp{}; sp.sched_priority = 20;
       pthread_attr_setschedparam(&attr, &sp);
       pthread_t th; int rc = pthread_create(&th, &attr, task_control_loop, nullptr);
+      pthread_attr_destroy(&attr);
       if (rc != 0) { std::printf("pthread_create(control_loop) failed: %d\n", rc); return 1; } }
     { pthread_attr_t attr; pthread_attr_init(&attr);
       pthread_attr_setinheritsched(&attr, PTHREAD_EXPLICIT_SCHED);
@@ -85,11 +90,13 @@ int main() {
       struct sched_param sp{}; sp.sched_priority = 10;
       pthread_attr_setschedparam(&attr, &sp);
       pthread_t th; int rc = pthread_create(&th, &attr, task_telemetry, nullptr);
+      pthread_attr_destroy(&attr);
       if (rc != 0) { std::printf("pthread_create(telemetry) failed: %d\n", rc); return 1; } }
 #if SCHEDSCOPE_DEMO_CYCLES > 0
     // Wait for the slowest task to finish its demo cycles, plus margin.
     struct timespec wait_ts{};
-    wait_ts.tv_sec = (SCHEDSCOPE_DEMO_CYCLES * 100L) / 1000 + 2;
+    wait_ts.tv_sec = static_cast<time_t>(
+        (SCHEDSCOPE_DEMO_CYCLES * 100) / 1000.0) + 2;
     nanosleep(&wait_ts, nullptr);
     std::printf("qnx-schedscope skeleton: demo complete (%d cycles)\n", SCHEDSCOPE_DEMO_CYCLES);
 #else
